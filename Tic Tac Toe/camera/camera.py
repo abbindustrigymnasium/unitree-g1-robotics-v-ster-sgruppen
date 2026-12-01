@@ -60,100 +60,21 @@ STABILITY_THRESHOLD = 7
 
 class BoardStateStabilizer:
 
-    def __init__(self, camera_source=CAMERA_SOURCE, show_window=True):
+    def __init__(self):
+        self.history = deque(maxlen=STABILITY_FRAMES)
+        self.required_votes = STABILITY_THRESHOLD
 
-        print("\nInitializing Tic-Tac-Toe camera...")
-
-        print(f"Camera source: {camera_source}")
-
-        # --------------------------------------------------------
-        # OPEN CAMERA
-        # --------------------------------------------------------
-
-        if isinstance(camera_source, str) and camera_source.isdigit():
-
-            camera_source = int(camera_source)
-
-        if isinstance(camera_source, int):
-
-            # Laptop webcam
-            self.cap = cv2.VideoCapture(
-                camera_source,
-                cv2.CAP_DSHOW
-            )
-
-        else:
-
-            # Unitree robot camera
-            self.cap = cv2.VideoCapture(
-                camera_source,
-                cv2.CAP_FFMPEG
-            )
-
-        # --------------------------------------------------------
-        # CHECK CAMERA
-        # --------------------------------------------------------
-
-        if not self.cap.isOpened():
-
-            raise RuntimeError(
-                f"Could not open camera:\n{camera_source}"
-            )
-
-        self.cap.set(
-            cv2.CAP_PROP_BUFFERSIZE,
-            1
-        )
-
-        print("Camera successfully connected!")
-
-    # --------------------------------------------------------
-    # COMPUTER VISION COMPONENTS
-    # --------------------------------------------------------
-
-    self.detector = BoardDetector()
-
-    self.perspective = BoardPerspective(BOARD_SIZE)
-
-    self.pieces = PieceRecognizer(BOARD_SIZE)
-
-    self.stabilizer = BoardStateStabilizer()
-
-    # --------------------------------------------------------
-    # SETTINGS
-    # --------------------------------------------------------
-
-    self.show_window = show_window
-
-    self.latest_frame = None
-
-    self.last_board_state = None
-
-    self.capture_lock = threading.Lock()
-
-    self.capture_stop = threading.Event()
-
-    # --------------------------------------------------------
-    # START CAMERA THREAD
-    # --------------------------------------------------------
-
-    self.capture_thread = threading.Thread(
-        target=self._capture_latest_frame,
-        daemon=True
-    )
-
-    self.capture_thread.start()
-
-    print("Tic-tac-toe camera initialized!")
+        self.stable_board = [
+            ["EMPTY", "EMPTY", "EMPTY"],
+            ["EMPTY", "EMPTY", "EMPTY"],
+            ["EMPTY", "EMPTY", "EMPTY"]
+        ]
 
     def update(self, detected_board):
 
-        # Store the newest detected board.
         self.history.append(detected_board)
 
-        # Check each cell independently.
         for row in range(3):
-
             for col in range(3):
 
                 observations = [
@@ -162,30 +83,24 @@ class BoardStateStabilizer:
                     if board[row][col] != "UNKNOWN"
                 ]
 
-                # Not enough reliable observations yet.
                 if len(observations) < self.required_votes:
                     continue
 
-                # Count the results.
                 counts = Counter(observations)
+                value, votes = counts.most_common(1)[0]
 
-                most_common_value, votes = counts.most_common(1)[0]
-
-                # Only update if enough frames agree.
                 if votes >= self.required_votes:
-
-                    self.stable_board[row][col] = most_common_value
+                    self.stable_board[row][col] = value
 
         return [row.copy() for row in self.stable_board]
 
 
-# ============================================================
 # Tic Tac Toe Camera
 # ============================================================
 
 class TicTacToeCamera:
 
-    def __init__(self, camera_source=DEFAULT_CAMERA_SOURCE, show_window=True):
+    def __init__(self, camera_source=CAMERA_SOURCE, show_window=True):
 
         # Convert numeric camera sources from strings to integers.
         if isinstance(camera_source, str) and camera_source.isdigit():
