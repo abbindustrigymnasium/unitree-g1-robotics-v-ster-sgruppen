@@ -63,7 +63,7 @@ class PieceRecognizer:
 
         # BLUE
 
-        lower_blue = np.array([90, self.min_saturation, self.min_brightness])
+        lower_blue = np.array([95, 90, 35])
         upper_blue = np.array([135, 255, 255])
 
         blue_mask = cv2.inRange(

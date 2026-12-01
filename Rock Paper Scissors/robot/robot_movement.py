@@ -7,7 +7,7 @@ from typing import Protocol
 from dotenv import load_dotenv
 
 
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 UNITREE_G1_IP = os.getenv("UNITREE_G1_IP")
 assert UNITREE_G1_IP, "UNITREE_G1_IP must be set in .env"
 
